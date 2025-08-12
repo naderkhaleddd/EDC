@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EDC Logistes Team</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f1724; margin: 0; }
+    .app { 
+      max-width: 1000px; 
+      margin: 20px auto; 
+      background: #f8fafc; 
+      border-radius: 16px; 
+      padding: 30px;
+      min-height: 80vh;
+      font-size: 18px;
+    }
+    header { 
+      background: #0f1724; 
+      color: white; 
+      padding: 20px; 
+      border-radius: 12px; 
+      text-align: center;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input, button { 
+      width: 100%; 
+      padding: 12px; 
+      margin: 10px 0; 
+      border-radius: 8px; 
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    button { background: #0ea5a4; color: white; border: none; cursor: pointer; font-weight: bold; }
+    button:hover { background: #0c8b8a; }
+    button.ghost { background: #ccc; color: black; }
+    .item { 
+      background: #fff; 
+      padding: 15px 20px; 
+      margin: 15px 0; 
+      border-radius: 10px; 
+      display: flex; 
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      font-size: 18px;
+    }
+    .item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    .notice { background: #fff4e6; padding: 10px; border: 1px solid #ffe7c8; margin-top: 10px; border-radius: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="passwordPrompt" style="display:none; max-width:400px; margin:100px auto; text-align:center; background:#f8fafc; padding:30px; border-radius:16px;">
+    <h2>أدخل كلمة المرور</h2>
+    <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور" style="width:100%; padding:12px; margin:15px 0; border-radius:8px;">
+    <button onclick="checkPassword()" style="width:100%; padding:12px; background:#0ea5a4; color:white; border:none; border-radius:8px;">دخول</button>
+  </div>
+  
+  <div class="app" style="display:none;">
+    <header>
+      <h1>EDC Logistes Team</h1>
+    </header>
+
+    <label>اسم المنتج</label>
+    <input id="name" type="text" placeholder="أدخل اسم المنتج هنا">
+
+    <button id="saveBtn">💾 حفظ المنتج</button>
+    <hr>
+
+    <label>بحث</label>
+    <input id="q" type="text" placeholder="ابحث عن منتج">
+    <button id="searchBtn">🔍 بحث</button>
+    <button id="showAllBtn" class="ghost">📋 عرض الكل</button>
+
+    <div id="list"></div>
+    <button id="clearAllBtn" class="ghost">🗑️ حذف الكل</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'edc_logistes_products_v2';
+    const PASSWORD = '00000';
+    
+    // Show password prompt on load
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('passwordPrompt').style.display = 'block';
+    });
+    
+    function checkPassword() {
+      const enteredPass = document.getElementById('loginPassword').value;
+      if(enteredPass === PASSWORD) {
+        document.getElementById('passwordPrompt').style.display = 'none';
+        document.querySelector('.app').style.display = 'block';
+      } else {
+        alert('كلمة المرور غير صحيحة');
+      }
+    }
+    let products = [];
+
+    function loadProducts(){
+      const defaultProducts = [
+        {name: "BEARING"},
+        {name: "BRAKE BAND"},
+        {name: "BRAKE RIM"},
+        {name: "CASING"},
+        {name: "CLINDER"},
+        {name: "PISTON"},
+        {name: "CLUTCH"},
+        {name: "CROSS HEAD"},
+        {name: "CROSS HEAD PIN"},
+        {name: "DISCHARGE MODULE"},
+        {name: "DRUM"},
+        {name: "FLANGE"},
+        {name: "LINER"},
+        {name: "MOTOR"},
+        {name: "PONY ROD"},
+        {name: "SHAFT"},
+        {name: "PUMP"},
+        {name: "ROTOR"},
+        {name: "SCAFFOLD"},
+        {name: "SHALE SHAKER BASKET"},
+        {name: "SHALE SHAKER MOTOR"},
+        {name: "SHAVES"},
+        {name: "SPROCKET GEAR"},
+        {name: "SUB"},
+        {name: "IBOP"},
+        {name: "UPPER"},
+        {name: "LOWER"},
+        {name: "SUCTION MODULE"},
+        {name: "SWIVEL"},
+        {name: "VALVE"},
+        {name: "VISE"}
+      ];
+
+      // Only use default products if storage is empty
+      products = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      if(products.length === 0) {
+        products = defaultProducts;
+        saveProducts();
+      }
+    }
+
+    function saveProducts(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+    }
+
+    function renderList(list){
+      const listEl = document.getElementById('list');
+      listEl.innerHTML = '';
+      if(!list.length){
+        listEl.innerHTML = '<div class="notice">لا يوجد نتائج</div>';
+        return;
+      }
+      list.forEach((p, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<div style="flex-grow:1"><strong>${p.name}</strong></div>
+          <div>
+            <button class="ghost" onclick="deleteItem(${idx})">❌</button>
+          </div>`;
+        listEl.appendChild(div);
+      });
+    }
+
+    function addOrUpdate(){
+      const name = document.getElementById('name').value.trim();
+
+      if(!name) return alert('أدخل اسم المنتج');
+      const idx = products.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+
+      if(idx >= 0){
+        products[idx] = { name };
+      } else {
+        products.push({ name });
+      }
+
+      saveProducts();
+      renderList(products);
+
+      // تفريغ الخانة بعد الحفظ
+      document.getElementById('name').value = '';
+    }
+
+    function deleteItem(idx){
+      const pass = prompt('أدخل كلمة المرور لحذف المنتج:');
+      if(pass !== '00000') return alert('كلمة المرور غير صحيحة، الجرب مرة أخرى');
+      products.splice(idx,1);
+      saveProducts();
+      renderList(products);
+    }
+
+    function clearAll(){
+      const pass = prompt('أدخل كلمة المرور لحذف جميع المنتجات:');
+      if(pass !== '00000') return alert('كلمة المرور غير صحيحة، الجرب مرة أخرى');
+      products = [];
+      saveProducts();
+      renderList(products);
+    }
+
+    function doSearch(){
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const res = q ?
+        products.filter(p => p.name.toLowerCase().includes(q)) :
+        products;
+      renderList(res);
+    }
+    // Add real-time search
+    document.getElementById('q').addEventListener('input', doSearch);
+
+    document.getElementById('saveBtn').addEventListener('click', addOrUpdate);
+    document.getElementById('searchBtn').addEventListener('click', doSearch);
+    document.getElementById('showAllBtn').addEventListener('click', () => renderList(products));
+    document.getElementById('clearAllBtn').addEventListener('click', clearAll);
+
+    // إضافة حدث الضغط على زر Enter
+    document.getElementById('name').addEventListener('keypress', function(event) {
+      if (event.key === 'Enter') {
+        addOrUpdate();
+      }
+    });
+
+    loadProducts();
+    renderList(products);
+  </script>
+</body>
+</html>
